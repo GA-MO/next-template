@@ -50,7 +50,7 @@ export function findLintDisableProblems(fileName: string, source: string): Viola
 
 function lintDisableProblem(comment: string): string | undefined {
   if (!LINT_DISABLE.test(comment)) return undefined
-  const rules = JUSTIFIED_LINT_DISABLE.exec(comment)?.groups?.rules
+  const rules = JUSTIFIED_LINT_DISABLE.exec(comment)?.groups?.['rules']
   if (!rules) return 'name the rules and give the reason after --'
   const locked = rules
     .split(',')
