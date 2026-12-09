@@ -21,9 +21,29 @@ Never guess what the UI looks like. Go and look.
    pkill -f "$SHOT/profile"
    ```
    Headless never exits on its own (the dev server keeps a websocket open), so poll for the file.
-3. Shoot every width: 375, 768, 1280. Shoot every state: `?state=loading`, `?state=empty`,
-   `?state=error`, `?state=denied`. A story: `/iframe.html?id=<story-id>`, and each theme
-   with `&globals=theme:forest` or `theme:ember`.
+3. Shoot every width: 375, 768, 1280, and every state from the map below. A story opens alone at
+   `http://localhost:6006/iframe.html?id=<story-id>&viewMode=story`; add
+   `&globals=theme:forest` or `theme:ember` for the other themes.
+
+   | State     | App URL (dev only) | What renders               | Story id                      |
+   | --------- | ------------------ | -------------------------- | ----------------------------- |
+   | ready     | `/`                | the page with sample data  | `pages-projects--ready`       |
+   | search    | `/?q=atlas`        | filtered list              | `pages-projects--search`      |
+   | no match  | `/?q=zzz`          | empty card, Clear search   | `pages-projects--no-match`    |
+   | loading   | `/?state=loading`  | `loading.tsx` skeleton     | `pages-projects--loading`     |
+   | empty     | `/?state=empty`    | "No projects yet"          | `pages-projects--no-projects` |
+   | error     | `/?state=error`    | `error.tsx`, Try again     | `pages-projects--failed`      |
+   | retrying  | click Try again    | disabled Retrying button   | `pages-projects--retrying`    |
+   | no access | `/?state=denied`   | who to ask, no retry       | `pages-projects--no-access`   |
+   | long text | none               | Thai and long English rows | `pages-projects--long-text`   |
+   | not found | `/no-such-page`    | `not-found.tsx`            | none                          |
+
+   A story id is the story's `title` (or its folder path, as in `shared-ui-button`) and export
+   name in kebab case, joined by `--`: `Pages/Projects` + `NoAccess` is
+   `pages-projects--no-access`. List them all from a running Storybook with
+   `curl -s localhost:6006/index.json | bun -e "const j = await Bun.stdin.json(); console.log(Object.keys(j.entries).join('\n'))"`.
+   A new page adds its rows here.
+
 4. Use it. Click what a user clicks: open and close popups, press Escape and Tab, Retry with the
    API failing, type a very long value. Ignore Next's dev indicator in the corner; read its issue
    count, though: an issue you did not expect is a bug.
