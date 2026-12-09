@@ -69,9 +69,11 @@ export const NoProjects = meta.story({
 
 export const NoMatch = meta.story({
   parameters: { nextjs: { navigation: { query: { q: 'zzz' } } } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText('No projects match “zzz”')).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'Clear search' })).toBeEnabled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear search' }))
+    await expect(canvas.getByRole('searchbox', { name: 'Search projects' })).toHaveValue('')
+    await expect(canvas.getByText(`${SAMPLE.length} of ${SAMPLE.length}`)).toBeVisible()
   }
 })
 

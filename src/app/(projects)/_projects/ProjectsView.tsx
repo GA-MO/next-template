@@ -1,7 +1,7 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '../../../shared/ui/Button/Button'
 import { Card, type CardState } from '../../../shared/ui/Card/Card'
 import { ProjectList } from './ProjectList'
@@ -12,6 +12,7 @@ import type { Project } from './schema'
 export function ProjectsView({ projects }: { projects: readonly Project[] }) {
   const searchParams = useSearchParams()
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
+  useEffect(() => followNavigations(setQuery), [])
   const visible = filterProjects(projects, query)
   const summary = summarizeProjects(projects)
 
@@ -38,6 +39,16 @@ export function ProjectsView({ projects }: { projects: readonly Project[] }) {
       </Card>
     </ProjectsLayout>
   )
+}
+
+function followNavigations(setQuery: (value: string) => void): () => void {
+  const sync = (event: NavigateEvent) => {
+    if (event.navigationType === 'replace') return
+    const query = new URL(event.destination.url).searchParams.get('q') ?? ''
+    queueMicrotask(() => setQuery(query))
+  }
+  navigation.addEventListener('navigate', sync)
+  return () => navigation.removeEventListener('navigate', sync)
 }
 
 function writeQueryToUrl(value: string) {
