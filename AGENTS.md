@@ -115,9 +115,10 @@ Ask visually ("tighter or further apart?"), not technically ("gap-2 or gap-3?").
 - TanStack Query only when a screen needs a client cache (polling, infinite scroll, optimistic
   updates across screens). Ask first; it is not in the base.
 - UI state that should survive a reload goes in the URL (`?q=`). When the server does not need
-  it, copy `ProjectsView`: seed `useState` from `useSearchParams`, mirror each change to the URL
-  with `window.history.replaceState`, and listen to the Navigation API so links and Back reset
-  it. Never drive an input's `value` from `useSearchParams`: Next applies `replaceState` in a
+  it, copy `ProjectsView`: keep the input's text in `useState`, mirror each change to the URL with
+  `window.history.replaceState`, and when the value from `useSearchParams` changes (a link, Back,
+  Forward) set the state during render, as React's "adjusting state when a prop changes" shows.
+  Never drive an input's `value` from `useSearchParams`: Next applies `replaceState` in a
   transition, so the caret jumps to the end when someone edits mid-text.
 - Anything persisted (localStorage, cookies) is parsed with a schema on read, with a fallback.
   People already hold the old shape.

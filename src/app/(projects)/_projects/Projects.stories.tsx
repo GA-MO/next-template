@@ -1,6 +1,10 @@
 import preview from '#storybook/preview'
-import { expect, fn } from 'storybook/test'
+import { useSearchParams } from '@storybook/nextjs-vite/navigation.mock'
+import { ReadonlyURLSearchParams } from 'next/navigation'
+import { useSyncExternalStore } from 'react'
+import { expect, fn, waitFor } from 'storybook/test'
 import { parseResponse } from '../../../shared/lib/fetchJson'
+import { filterProjects } from './projects'
 import { projectsResponseSchema, type Project } from './schema'
 import { ProjectsFailed, ProjectsNoAccess, ProjectsSkeleton } from './ProjectsStates'
 import { ProjectsView } from './ProjectsView'
@@ -31,6 +35,38 @@ const LONG_TEXT: Project[] = [
 
 const onRetry = fn()
 
+const LINK_FOLLOWED = 'storybook:link-followed'
+
+function subscribeToUrl(onChange: () => void): () => void {
+  window.addEventListener('popstate', onChange)
+  window.addEventListener(LINK_FOLLOWED, onChange)
+  return () => {
+    window.removeEventListener('popstate', onChange)
+    window.removeEventListener(LINK_FOLLOWED, onChange)
+  }
+}
+
+function useBrowserSearchParams(): ReadonlyURLSearchParams {
+  const search = useSyncExternalStore(subscribeToUrl, () => window.location.search)
+  return new ReadonlyURLSearchParams(search)
+}
+
+function followLink(query: string) {
+  const url = new URL(window.location.href)
+  if (query) url.searchParams.set('q', query)
+  else url.searchParams.delete('q')
+  window.history.pushState(null, '', url)
+  window.dispatchEvent(new Event(LINK_FOLLOWED))
+}
+
+function urlQuery(): string | null {
+  return new URL(window.location.href).searchParams.get('q')
+}
+
+function countOf(query: string): string {
+  return `${filterProjects(SAMPLE, query).length} of ${SAMPLE.length}`
+}
+
 const meta = preview.meta({
   title: 'Pages/Projects',
   component: ProjectsView,
@@ -57,6 +93,58 @@ export const Search = meta.story({
     await expect(search.selectionStart).toBe(2)
     await expect(canvas.getByText(`1 of ${SAMPLE.length}`)).toBeVisible()
     await expect(canvas.getByText('Harbor customer portal')).toBeVisible()
+  }
+})
+
+export const FollowsTheUrl = meta.story({
+  beforeEach: () => {
+    const start = new URL(window.location.href)
+    start.searchParams.delete('q')
+    window.history.replaceState(null, '', start)
+    useSearchParams.mockImplementation(useBrowserSearchParams)
+    return () => {
+      useSearchParams.mockRestore()
+      window.history.replaceState(null, '', start)
+    }
+  },
+  play: async ({ canvas, userEvent, step }) => {
+    const search = canvas.getByRole<HTMLInputElement>('searchbox', { name: 'Search projects' })
+
+    await step('typing writes the text to the URL', async () => {
+      await userEvent.type(search, 'Atlas')
+      await expect(search).toHaveValue('Atlas')
+      await expect(urlQuery()).toBe('Atlas')
+      await expect(canvas.getByText(countOf('Atlas'))).toBeVisible()
+    })
+
+    await step('a link to the page without ?q= clears the box', async () => {
+      followLink('')
+      await waitFor(() => expect(search).toHaveValue(''))
+      await expect(canvas.getByText(countOf(''))).toBeVisible()
+    })
+
+    await step('Back brings the text back, Forward clears it again', async () => {
+      window.history.back()
+      await waitFor(() => expect(search).toHaveValue('Atlas'))
+      await expect(canvas.getByText(countOf('Atlas'))).toBeVisible()
+      window.history.forward()
+      await waitFor(() => expect(search).toHaveValue(''))
+    })
+
+    await step('a link with ?q= fills the box', async () => {
+      followLink('Harbor')
+      await waitFor(() => expect(search).toHaveValue('Harbor'))
+      await expect(canvas.getByText(countOf('Harbor'))).toBeVisible()
+    })
+
+    await step('typing in the middle of a word keeps the caret in place', async () => {
+      await userEvent.click(search)
+      search.setSelectionRange(3, 3)
+      await userEvent.keyboard('xy')
+      await expect(search).toHaveValue('Harxybor')
+      await expect(search.selectionStart).toBe(5)
+      await expect(urlQuery()).toBe('Harxybor')
+    })
   }
 })
 
