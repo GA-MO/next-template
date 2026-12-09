@@ -80,6 +80,12 @@ describe('findLintDisableProblems', () => {
     ['an empty reason', '// oxlint-disable-next-line no-console --', /name the rules/],
     ['a whole file', '/* oxlint-disable */', /name the rules/],
     ['a reason but no rule', '// oxlint-disable-next-line -- just this once', /name the rules/],
+    ['dashes as the rule', '// oxlint-disable-next-line -- -- just this once', /name the rules/],
+    [
+      'an empty reason in a block',
+      '/* oxlint-disable-next-line no-console -- */',
+      /name the rules/
+    ],
     [
       'no-floating-promises',
       '// oxlint-disable-next-line typescript/no-floating-promises -- fire and forget',

@@ -23,9 +23,10 @@ Every rule a tool can check is checked by one, and AGENTS.md does not repeat it.
 
 ## Lint escapes
 
-A line may still opt out of one oxlint rule, but only by name and with a reason after `--`:
-`// oxlint-disable-next-line no-console -- the CLI prints its result`. A bare
-`oxlint-disable`, a whole-file disable, or one without a reason fails the test.
+A comment may still switch off oxlint rules, for the next line, its own line or the rest of the
+file, but only by naming them and giving a reason after `--`:
+`// oxlint-disable-next-line no-console -- the CLI prints its result`. An `oxlint-disable` with no
+rule names, or with no reason, fails the test.
 `no-floating-promises` and `no-explicit-any` cannot be disabled at all: an unhandled promise and
 an `any` both hide errors at runtime, and the fix (`await`, `.catch`, a zod schema) is always
 available.

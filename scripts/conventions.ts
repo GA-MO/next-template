@@ -9,7 +9,7 @@ const TOOL_DIRECTIVE =
   /^\/[/*]\s*(@ts-expect-error|oxlint-disable|oxlint-enable|prettier-ignore|\/\s*<reference)/
 const LINT_DISABLE = /^\/[/*]\s*oxlint-disable/
 const JUSTIFIED_LINT_DISABLE =
-  /^\/[/*]\s*oxlint-disable(-next-line|-line)?\s+(?<rules>[\w@/-]+(\s*,\s*[\w@/-]+)*)\s+--\s+\S/
+  /^\/[/*]\s*oxlint-disable(-next-line|-line)?\s+(?<rules>[\w@][\w@/-]*(\s*,\s*[\w@][\w@/-]*)*)\s+--\s+\S/
 export const LOCKED_LINT_RULES = new Set(['no-floating-promises', 'no-explicit-any'])
 const CLASS_HOLDER = /^(className|classNames)$/
 const CLASS_TABLE = /(^|_)CLASS(ES)?$/
@@ -50,7 +50,7 @@ export function findLintDisableProblems(fileName: string, source: string): Viola
 
 function lintDisableProblem(comment: string): string | undefined {
   if (!LINT_DISABLE.test(comment)) return undefined
-  const rules = JUSTIFIED_LINT_DISABLE.exec(comment)?.groups?.['rules']
+  const rules = JUSTIFIED_LINT_DISABLE.exec(comment.replace(/\*\/$/, ''))?.groups?.['rules']
   if (!rules) return 'name the rules and give the reason after --'
   const locked = rules
     .split(',')
