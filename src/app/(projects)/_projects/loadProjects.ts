@@ -6,7 +6,7 @@ import sample from './sample.json'
 
 export type ProjectsResult = { kind: 'ready'; projects: Project[] } | { kind: 'denied' }
 
-export const PROJECTS_REVALIDATE_SECONDS = 30
+const PROJECTS_REVALIDATE_SECONDS = 30
 
 export async function loadProjects(preview: PreviewState | undefined): Promise<ProjectsResult> {
   try {

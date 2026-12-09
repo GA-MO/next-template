@@ -1,6 +1,6 @@
 import * as z from 'zod/mini'
 
-const optionalUrl = z.pipe(
+const blankAsUnset = z.pipe(
   z.optional(z.string().check(z.trim())),
   z.transform((value) => (value === '' ? undefined : value))
 )
@@ -10,7 +10,7 @@ const envSchema = z.object({
     error: 'must be development, production or test'
   }),
   PROJECTS_API_URL: z.pipe(
-    optionalUrl,
+    blankAsUnset,
     z.optional(z.url({ protocol: /^https?$/, error: 'must be an http or https URL' }))
   )
 })
