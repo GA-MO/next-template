@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+storybook-static
+coverage
+next-env.d.ts
+*.tsbuildinfo
+*.log
+.DS_Store
+.env*.local
+.vitest-attachments
+__screenshots__

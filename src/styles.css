@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+@import './theme.css';
+
+@utility min-w-anchor {
+  min-width: var(--anchor-width);
+}
+
+@utility max-h-available {
+  max-height: var(--available-height);
+}
+
+@utility origin-popup {
+  transform-origin: var(--transform-origin);
+}
+
+@layer base {
+  html {
+    @apply bg-canvas font-sans text-fg antialiased;
+  }
+}
