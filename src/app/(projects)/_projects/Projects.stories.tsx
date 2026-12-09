@@ -45,6 +45,21 @@ export const Ready = meta.story({
   }
 })
 
+export const Search = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const search = canvas.getByRole<HTMLInputElement>('searchbox', { name: 'Search projects' })
+    await userEvent.type(search, 'Hrbor')
+    await expect(canvas.getByText(`0 of ${SAMPLE.length}`)).toBeVisible()
+    await userEvent.click(search)
+    search.setSelectionRange(1, 1)
+    await userEvent.keyboard('a')
+    await expect(search).toHaveValue('Harbor')
+    await expect(search.selectionStart).toBe(2)
+    await expect(canvas.getByText(`1 of ${SAMPLE.length}`)).toBeVisible()
+    await expect(canvas.getByText('Harbor customer portal')).toBeVisible()
+  }
+})
+
 export const NoProjects = meta.story({
   args: { projects: [] },
   play: async ({ canvas }) => {

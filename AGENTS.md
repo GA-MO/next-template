@@ -114,8 +114,10 @@ Ask visually ("tighter or further apart?"), not technically ("gap-2 or gap-3?").
   validated it.
 - TanStack Query only when a screen needs a client cache (polling, infinite scroll, optimistic
   updates across screens). Ask first; it is not in the base.
-- UI state that should survive a reload goes in the URL (`?q=`). Read it with `useSearchParams`
-  and write it with `window.history.replaceState` when the server does not need it.
+- UI state that should survive a reload goes in the URL (`?q=`). When the server does not need
+  it, seed `useState` from `useSearchParams` and mirror each change to the URL with
+  `window.history.replaceState`. Never drive an input's `value` from `useSearchParams`: Next
+  applies `replaceState` in a transition, so the caret jumps to the end on every keystroke.
 - Anything persisted (localStorage, cookies) is parsed with a schema on read, with a fallback.
   People already hold the old shape.
 

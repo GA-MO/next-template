@@ -1,6 +1,7 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
+import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button/Button'
 import { Card, type CardState } from '../../../shared/ui/Card/Card'
 import { ProjectList } from './ProjectList'
@@ -9,13 +10,19 @@ import { filterProjects, summarizeProjects } from './projects'
 import type { Project } from './schema'
 
 export function ProjectsView({ projects }: { projects: readonly Project[] }) {
-  const query = useSearchParams().get('q') ?? ''
+  const searchParams = useSearchParams()
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
   const visible = filterProjects(projects, query)
   const summary = summarizeProjects(projects)
 
+  const search = (value: string) => {
+    setQuery(value)
+    writeQueryToUrl(value)
+  }
+
   return (
     <ProjectsLayout
-      search={<SearchField value={query} onChange={(event) => setQuery(event.target.value)} />}
+      search={<SearchField value={query} onChange={(event) => search(event.target.value)} />}
     >
       <Stats>
         <Stat title='Active' value={summary.active} hint={`${projects.length} in total`} />
@@ -25,7 +32,7 @@ export function ProjectsView({ projects }: { projects: readonly Project[] }) {
       <Card
         title='All projects'
         description={projects.length > 0 ? `${visible.length} of ${projects.length}` : undefined}
-        state={listState(projects.length, visible.length, query, () => setQuery(''))}
+        state={listState(projects.length, visible.length, query, () => search(''))}
       >
         <ProjectList projects={visible} />
       </Card>
@@ -33,7 +40,7 @@ export function ProjectsView({ projects }: { projects: readonly Project[] }) {
   )
 }
 
-function setQuery(value: string) {
+function writeQueryToUrl(value: string) {
   const url = new URL(window.location.href)
   if (value) url.searchParams.set('q', value)
   else url.searchParams.delete('q')
