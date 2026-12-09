@@ -22,7 +22,10 @@ description: Connect a REST endpoint in a Server Component with fetchJson and a 
 5. Say how fresh the data must be on the request: `{ next: { revalidate: 30 } }`, or
    `{ cache: 'no-store' }` for live data.
 6. Write a loader that returns a result union for failures the page explains
-   (`isAccessDenied(error)` becomes `{ kind: 'denied' }`) and throws the rest to `error.tsx`. A
+   (`isAccessDenied(error)` becomes `{ kind: 'denied' }`) and throws the rest to `error.tsx`.
+   Wrap it in React `cache()` like `loadProjects`: `fetchJson` passes a timeout signal, which
+   turns off Next's fetch memoization, so without `cache()` a page and its `generateMetadata`
+   would each call the API. A
    `RequestError` does not reach `error.tsx` intact, so do not branch on it there (ADR 002).
 7. Mutations: a Server Action in `_folder/actions.ts` with `'use server'`. Parse the `FormData`
    with a zod schema, return `{ kind: 'invalid', errors }` or `{ kind: 'saved' }`, then

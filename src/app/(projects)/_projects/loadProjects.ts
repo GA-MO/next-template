@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { env } from '../../../env'
 import { fetchJson, isAccessDenied, parseResponse } from '../../../shared/lib/fetchJson'
 import { simulatePreview, type PreviewState } from '../../../shared/lib/preview'
@@ -8,14 +9,16 @@ export type ProjectsResult = { kind: 'ready'; projects: Project[] } | { kind: 'd
 
 const PROJECTS_REVALIDATE_SECONDS = 30
 
-export async function loadProjects(preview: PreviewState | undefined): Promise<ProjectsResult> {
-  try {
-    return { kind: 'ready', projects: await fetchProjects(preview) }
-  } catch (error) {
-    if (isAccessDenied(error)) return { kind: 'denied' }
-    throw error
+export const loadProjects = cache(
+  async (preview: PreviewState | undefined): Promise<ProjectsResult> => {
+    try {
+      return { kind: 'ready', projects: await fetchProjects(preview) }
+    } catch (error) {
+      if (isAccessDenied(error)) return { kind: 'denied' }
+      throw error
+    }
   }
-}
+)
 
 async function fetchProjects(preview: PreviewState | undefined): Promise<Project[]> {
   if (preview && env.NODE_ENV === 'development') return simulatePreview(preview, [])

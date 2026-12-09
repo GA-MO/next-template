@@ -8,8 +8,12 @@ Date: 2026-12-10. Status: accepted.
   `src/shared/lib/fetchJson.ts` calls `fetch` and parses the body with a zod schema, so external
   data is `unknown` until it passes the boundary.
 - Every request gives up after 10 seconds (`AbortSignal.timeout`, failure `timeout`). A server
-  that never answers would otherwise hold the render, and the skeleton, open forever. Pass
-  `timeoutMs` for an endpoint known to be slow.
+  that never answers would otherwise hold the render, and the skeleton, for up to five minutes,
+  the default header and body timeouts of Node's fetch (undici). Pass `timeoutMs` for an endpoint
+  known to be slow.
+- That signal opts the request out of Next's fetch memoization, which dedupes identical requests
+  within one render. So a loader is wrapped in React `cache()` (`loadProjects`): a page and its
+  `generateMetadata` or layout that both call it share one request.
 - Freshness is set on the request: `{ next: { revalidate: 30 } }` caches the response for 30
   seconds; `cache: 'no-store'` makes it live.
 - A route's loader in `_folder` (`loadProjects.ts`) returns a result union for failures the page

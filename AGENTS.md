@@ -108,7 +108,8 @@ Ask visually ("tighter or further apart?"), not technically ("gap-2 or gap-3?").
 - Say how long a response stays fresh on the request: `{ next: { revalidate: 30 } }`, or
   `cache: 'no-store'` for data that must be live.
 - A loader in the route's `_folder` turns failures the page can explain (no access) into a result
-  union. Everything else is thrown to `error.tsx`, whose Retry calls Next's `retry()`.
+  union. Everything else is thrown to `error.tsx`, whose Retry calls Next's `retry()`. Wrap the
+  loader in React `cache()`: `fetchJson`'s timeout signal turns off Next's fetch memoization.
 - Mutations are Server Actions that parse their input with zod and return a result union
   ([ADR 014](docs/decisions/014-server-actions.md)). Never trust a value because the form
   validated it.
