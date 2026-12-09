@@ -15,7 +15,7 @@ export function ProjectsLayout({ search, children }: ProjectsLayoutProps) {
           <h1 className='text-2xl font-semibold tracking-tight text-fg'>Projects</h1>
           <p className='mt-1 text-sm text-fg-muted'>Delivery status across every client.</p>
         </div>
-        {search && <div className='w-full sm:w-72'>{search}</div>}
+        {search && <div className='w-full sm:w-2xs'>{search}</div>}
       </div>
       {children}
     </div>
