@@ -10,6 +10,7 @@ Every rule a tool can check is checked by one, and AGENTS.md does not repeat it.
 | React Compiler and hooks rules          | `.oxlintrc.json`                                          |
 | Floating promises, unsafe `any` flow    | `.oxlintrc.json` type-aware rules                         |
 | No comments in code                     | `scripts/conventions.test.ts`                             |
+| `oxlint-disable` names rules and why    | `scripts/conventions.test.ts` (below)                     |
 | Theme classes only, no arbitrary values | `scripts/conventions.test.ts` with Tailwind's own parser  |
 | Import boundaries                       | `scripts/conventions.test.ts` (ADR 011)                   |
 | No banned packages                      | `scripts/conventions.test.ts` (ADR 008)                   |
@@ -19,6 +20,15 @@ Every rule a tool can check is checked by one, and AGENTS.md does not repeat it.
 | Environment variables valid at start    | `src/env.test.ts`, and `test:smoke` starts with a bad one |
 | Security headers sent, no x-powered-by  | `test:smoke` against `next start` (ADR 015)               |
 | React Compiler output in client chunks  | `test:smoke`                                              |
+
+## Lint escapes
+
+A line may still opt out of one oxlint rule, but only by name and with a reason after `--`:
+`// oxlint-disable-next-line no-console -- the CLI prints its result`. A bare
+`oxlint-disable`, a whole-file disable, or one without a reason fails the test.
+`no-floating-promises` and `no-explicit-any` cannot be disabled at all: an unhandled promise and
+an `any` both hide errors at runtime, and the fix (`await`, `.catch`, a zod schema) is always
+available.
 
 ## Why a test file and not oxlint plugins
 
