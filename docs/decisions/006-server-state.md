@@ -7,6 +7,9 @@ Date: 2026-12-10. Status: accepted.
 - Pages read data in Server Components. `fetchJson(url, schema, init)` from
   `src/shared/lib/fetchJson.ts` calls `fetch` and parses the body with a zod schema, so external
   data is `unknown` until it passes the boundary.
+- Every request gives up after 10 seconds (`AbortSignal.timeout`, failure `timeout`). A server
+  that never answers would otherwise hold the render, and the skeleton, open forever. Pass
+  `timeoutMs` for an endpoint known to be slow.
 - Freshness is set on the request: `{ next: { revalidate: 30 } }` caches the response for 30
   seconds; `cache: 'no-store'` makes it live.
 - A route's loader in `_folder` (`loadProjects.ts`) returns a result union for failures the page

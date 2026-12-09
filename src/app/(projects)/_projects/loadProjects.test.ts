@@ -39,9 +39,10 @@ describe('loadProjects', () => {
     env.PROJECTS_API_URL = 'https://api.example.com/projects'
     const fetchMock = respondWith(JSON.stringify({ projects: [] }))
     await expect(loadProjects(undefined)).resolves.toEqual({ kind: 'ready', projects: [] })
-    expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/projects', {
-      next: { revalidate: 30 }
-    })
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(url).toBe('https://api.example.com/projects')
+    expect(init?.next).toEqual({ revalidate: 30 })
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
   })
 
   it.each([401, 403])('turns HTTP %i into the no-access result', async (status) => {

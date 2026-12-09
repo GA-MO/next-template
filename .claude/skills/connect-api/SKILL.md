@@ -17,7 +17,8 @@ description: Connect a REST endpoint in a Server Component with fetchJson and a 
    - Export `type X = z.output<typeof xSchema>`; never write the type by hand.
 4. Fetch only from server code, through `fetchJson(url, schema, init)` from
    `src/shared/lib/fetchJson.ts`. It throws `RequestError` with a typed `failure` (network, http
-   status, invalid payload). No axios, no `fetch` in a client component.
+   status, timeout, invalid payload). Requests give up after 10 seconds; pass `timeoutMs` for a
+   slow endpoint. No axios, no `fetch` in a client component.
 5. Say how fresh the data must be on the request: `{ next: { revalidate: 30 } }`, or
    `{ cache: 'no-store' }` for live data.
 6. Write a loader that returns a result union for failures the page explains
