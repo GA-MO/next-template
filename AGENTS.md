@@ -45,6 +45,7 @@ src/
   styles.css              Tailwind import and the few custom utilities
 next.config.ts            React Compiler, typed routes, security headers
 scripts/                  checks run by Bun and Vitest
+docs/design.md            what the frontend does: routes, state, flows, risks
 docs/decisions/           one ADR per choice, with evidence
 .claude/skills/           recipes for recurring tasks
 ```
@@ -55,6 +56,7 @@ docs/decisions/           one ADR per choice, with evidence
 - `bun.lock` and `next-env.d.ts` are generated. Never edit them by hand.
 - `src/app/(projects)/` is a placeholder. When someone asks for "a system to track our assets",
   build it at `/` and let it replace the example route group.
+- A change to a flow, entity or boundary updates `docs/design.md` in the same commit.
 
 ## Recipes
 
