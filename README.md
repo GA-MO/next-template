@@ -33,6 +33,7 @@ Then make it yours:
    no-access states.
 4. Read `AGENTS.md`. It is the short rulebook for people and AI agents. `CLAUDE.md` imports it,
    and `.claude/skills/` has recipes for new components, pages, APIs and libraries.
+5. Put the link to the backend repo's design doc on the first line of [docs/design.md](docs/design.md).
 
 ## Change the theme in 1 minute
 
