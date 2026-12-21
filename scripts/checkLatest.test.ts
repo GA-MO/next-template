@@ -10,9 +10,20 @@ import {
 } from './checkLatest'
 
 const NOW = new Date('2026-12-10T12:00:00Z')
+const GHSA = 'GHSA-4f2j-f7g9-g3gf'
+const FIX = { version: '2.1.2', advisories: [GHSA] }
 
 function packument(latest: string, published: Record<string, string>): Packument {
   return { 'dist-tags': { latest }, time: { created: '2020-01-01T00:00:00Z', ...published } }
+}
+
+function withException(exception: unknown) {
+  return () =>
+    readPins({
+      dependencies: { next: '16.5.2' },
+      devDependencies: {},
+      cooldownExceptions: exception
+    })
 }
 
 describe('readPins', () => {
@@ -43,6 +54,61 @@ describe('readPins', () => {
       expect(() => readPins(manifest)).toThrow(/must list dependencies/)
     }
   )
+
+  it('attaches a cooldown exception to its pin', () => {
+    expect(
+      readPins({
+        dependencies: { next: '16.5.2', react: '19.3.1' },
+        devDependencies: {},
+        cooldownExceptions: { next: { version: '16.5.2', advisories: [GHSA, 'CVE-2026-12345'] } }
+      })
+    ).toEqual([
+      {
+        name: 'next',
+        registryName: 'next',
+        pinned: '16.5.2',
+        exception: { version: '16.5.2', advisories: [GHSA, 'CVE-2026-12345'] }
+      },
+      { name: 'react', registryName: 'react', pinned: '19.3.1', exception: undefined }
+    ])
+  })
+
+  it.each([
+    null,
+    [],
+    'next',
+    { next: null },
+    { next: { version: '16.5.2' } },
+    { next: { version: 16, advisories: [GHSA] } },
+    { next: { version: '16.5.2', advisories: GHSA } },
+    { next: { version: '16.5.2', advisories: [1] } }
+  ])('rejects malformed cooldownExceptions %o', (exception) => {
+    expect(withException(exception)).toThrow(/cooldownExceptions must map a package/)
+  })
+
+  it.each([
+    [{ react: FIX }, /names react, which package.json does not pin/],
+    [{ constructor: FIX }, /names constructor, which package.json does not pin/],
+    [{ next: { version: '^16.5.2', advisories: [GHSA] } }, /exact version, got "\^16.5.2"/],
+    [{ next: { version: '', advisories: [GHSA] } }, /exact version, got ""/],
+    [{ next: { version: '16.5.2', advisories: [] } }, /must name the advisories 16.5.2 fixes/],
+    [{ next: { version: '16.5.2', advisories: [''] } }, /"" is not a GHSA or CVE id/],
+    [
+      { next: { version: '16.5.2', advisories: ['ghsa-4f2j-f7g9-g3gf'] } },
+      /is not a GHSA or CVE id/
+    ],
+    [
+      { next: { version: '16.5.2', advisories: ['GHSA-4f2j-f7g9-g3gf '] } },
+      /is not a GHSA or CVE id/
+    ],
+    [
+      { next: { version: '16.5.2', advisories: ['https://github.com/advisories/' + GHSA] } },
+      /is not a GHSA or CVE id/
+    ],
+    [{ next: { version: '16.5.2', advisories: [GHSA, GHSA] } }, /lists an advisory twice/]
+  ])('rejects the cooldown exception %o', (exception, message) => {
+    expect(withException(exception)).toThrow(message)
+  })
 })
 
 describe('newestAllowed', () => {
@@ -90,18 +156,50 @@ describe('classify', () => {
     ['2.1.2', '2.1.2', '2.1.1', 'too-new'],
     ['1.9.9', '2.1.2', '2.1.1', 'major-behind']
   ])('pinned %s with latest %s and allowed %s is %s', (pinned, latest, allowed, kind) => {
-    expect(classify(pinned, latest, allowed).kind).toBe(kind)
+    expect(classify({ pinned }, latest, allowed).kind).toBe(kind)
   })
 
-  it('fails only for a major behind or a pin inside the cooldown', () => {
+  it('allows a pin inside the cooldown when its exception names the advisories it fixes', () => {
+    expect(classify({ pinned: '2.1.2', exception: FIX }, '2.1.3', '2.1.1')).toEqual({
+      kind: 'security-fix'
+    })
+  })
+
+  it('reports the usual status once the excepted version passes the cooldown', () => {
+    expect(classify({ pinned: '2.1.2', exception: FIX }, '2.1.2', '2.1.2').kind).toBe('latest')
+    expect(classify({ pinned: '2.1.2', exception: FIX }, '2.1.3', '2.1.2').kind).toBe('cooldown')
+    expect(classify({ pinned: '2.1.2', exception: FIX }, '2.1.3', '2.1.3').kind).toBe(
+      'patch-behind'
+    )
+  })
+
+  it('flags an exception left behind when the pin moves to another version', () => {
+    expect(classify({ pinned: '2.1.3', exception: FIX }, '2.1.3', '2.1.1')).toEqual({
+      kind: 'stale-exception',
+      version: '2.1.2'
+    })
+    expect(classify({ pinned: '2.1.1', exception: FIX }, '2.1.3', '2.1.3').kind).toBe(
+      'stale-exception'
+    )
+  })
+
+  it('still reports a major behind before a stale exception', () => {
+    expect(classify({ pinned: '1.0.0', exception: FIX }, '2.1.3', '2.1.1').kind).toBe(
+      'major-behind'
+    )
+  })
+
+  it('fails for a major behind, a pin inside the cooldown, or a stale exception', () => {
     expect(isFailure({ kind: 'major-behind', latest: '2.0.0' })).toBe(true)
     expect(isFailure({ kind: 'too-new', allowed: '2.0.0' })).toBe(true)
+    expect(isFailure({ kind: 'stale-exception', version: '2.0.0' })).toBe(true)
+    expect(isFailure({ kind: 'security-fix' })).toBe(false)
     expect(isFailure({ kind: 'patch-behind', allowed: '2.0.1' })).toBe(false)
     expect(isFailure({ kind: 'cooldown', latest: '2.0.1' })).toBe(false)
   })
 
   it('refuses versions it cannot compare', () => {
-    expect(() => classify('next', '2.0.0', '2.0.0')).toThrow(/cannot compare/)
+    expect(() => classify({ pinned: 'next' }, '2.0.0', '2.0.0')).toThrow(/cannot compare/)
   })
 })
 
@@ -131,6 +229,35 @@ describe('renderTable', () => {
     expect(table).toContain('| react | 19.3.1 | 19.3.1 | latest |')
     expect(table).toContain('| vite | 7.0.0 | 8.4.2 | **major behind 8.4.2** |')
     expect(table).toContain('2026-12-10')
+  })
+
+  it('names the advisories behind a pin inside the cooldown', () => {
+    const base = { registryName: 'next', latest: '16.5.3', allowed: '16.5.1' }
+    const table = renderTable(
+      [
+        {
+          ...base,
+          name: 'next',
+          pinned: '16.5.2',
+          status: { kind: 'security-fix' }
+        },
+        { ...base, name: 'next', pinned: '16.5.3', status: { kind: 'too-new', allowed: '16.5.1' } },
+        {
+          ...base,
+          name: 'next',
+          pinned: '16.5.3',
+          status: { kind: 'stale-exception', version: '16.5.2' }
+        }
+      ],
+      '2026-12-21'
+    )
+    expect(table).toContain(
+      '| next | 16.5.2 | 16.5.3 | inside the cooldown, fixes the advisories in cooldownExceptions |'
+    )
+    expect(table).toContain('| next | 16.5.3 | 16.5.3 | **under 7 days old, use 16.5.1** |')
+    expect(table).toContain(
+      '| next | 16.5.3 | 16.5.3 | **cooldownExceptions names 16.5.2, update or remove it** |'
+    )
   })
 })
 

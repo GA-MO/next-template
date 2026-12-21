@@ -190,7 +190,9 @@ it through the `add-lib` skill.
 
 1. Install a dependency without asking. Pin it exact, past the 7-day cooldown
    ([ADR 010](docs/decisions/010-supply-chain.md)), and add its row with a measured gzip size to
-   [ADR 012](docs/decisions/012-dependencies.md).
+   [ADR 012](docs/decisions/012-dependencies.md). Only a version that fixes a published advisory
+   in a package already pinned may skip the cooldown
+   ([ADR 016](docs/decisions/016-security-fix-inside-the-cooldown.md)).
 2. Add Dockerfiles, CI pipelines, `.env` files or deployment config to the template.
 3. Add a package to `trustedDependencies`. Install scripts stay off.
 4. Delete or move files the user did not mention.

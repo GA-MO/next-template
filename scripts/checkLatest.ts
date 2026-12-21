@@ -12,8 +12,14 @@ export const COOLDOWN_DAYS = 7
 
 const manifestSchema = z.object({
   dependencies: z.record(z.string(), z.string()),
-  devDependencies: z.record(z.string(), z.string())
+  devDependencies: z.record(z.string(), z.string()),
+  cooldownExceptions: z.optional(z.unknown())
 })
+
+const exceptionsSchema = z.record(
+  z.string(),
+  z.object({ version: z.string(), advisories: z.array(z.string()) })
+)
 
 const packumentSchema = z.object({
   'dist-tags': z.object({ latest: z.string() }),
@@ -22,10 +28,16 @@ const packumentSchema = z.object({
 
 export type Packument = z.output<typeof packumentSchema>
 
+export interface CooldownException {
+  version: string
+  advisories: string[]
+}
+
 export interface Pin {
   name: string
   registryName: string
   pinned: string
+  exception?: CooldownException | undefined
 }
 
 export type Status =
@@ -33,6 +45,8 @@ export type Status =
   | { kind: 'cooldown'; latest: string }
   | { kind: 'patch-behind'; allowed: string }
   | { kind: 'too-new'; allowed: string }
+  | { kind: 'security-fix' }
+  | { kind: 'stale-exception'; version: string }
   | { kind: 'major-behind'; latest: string }
 
 export interface Row extends Pin {
@@ -42,23 +56,54 @@ export interface Row extends Pin {
 }
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/
+const ADVISORY = /^(GHSA(-[23456789cfghjmpqrvwx]{4}){3}|CVE-\d{4}-\d{4,})$/
 
 export function readPins(manifest: unknown): Pin[] {
   const parsed = manifestSchema.safeParse(manifest)
   if (!parsed.success) throw new Error('package.json must list dependencies and devDependencies')
-  const { dependencies, devDependencies } = parsed.data
-  return Object.entries({ ...dependencies, ...devDependencies })
-    .map(([name, spec]) => toPin(name, spec))
+  const specs = new Map(
+    Object.entries({ ...parsed.data.dependencies, ...parsed.data.devDependencies })
+  )
+  const exceptions = readExceptions(parsed.data.cooldownExceptions)
+  for (const name of exceptions.keys()) {
+    if (!specs.has(name))
+      throw new Error(`cooldownExceptions names ${name}, which package.json does not pin`)
+  }
+  return [...specs]
+    .map(([name, spec]) => toPin(name, spec, exceptions.get(name)))
     .toSorted((a, b) => a.name.localeCompare(b.name))
 }
 
-function toPin(name: string, spec: string): Pin {
+function readExceptions(raw: unknown): Map<string, CooldownException> {
+  if (raw === undefined) return new Map()
+  const parsed = exceptionsSchema.safeParse(raw)
+  if (!parsed.success)
+    throw new Error(
+      'cooldownExceptions must map a package to { "version": "1.2.3", "advisories": ["GHSA-…"] }'
+    )
+  return new Map(
+    Object.entries(parsed.data).map(([name, { version, advisories }]) => {
+      if (!SEMVER.test(version))
+        throw new Error(`cooldownExceptions.${name} must name an exact version, got "${version}"`)
+      if (advisories.length === 0)
+        throw new Error(`cooldownExceptions.${name} must name the advisories ${version} fixes`)
+      const malformed = advisories.find((id) => !ADVISORY.test(id))
+      if (malformed !== undefined)
+        throw new Error(`cooldownExceptions.${name}: "${malformed}" is not a GHSA or CVE id`)
+      if (new Set(advisories).size !== advisories.length)
+        throw new Error(`cooldownExceptions.${name} lists an advisory twice`)
+      return [name, { version, advisories }]
+    })
+  )
+}
+
+function toPin(name: string, spec: string, exception: CooldownException | undefined): Pin {
   const alias = /^npm:(@?[^@]+)@(.+)$/.exec(spec)
   const registryName = alias?.[1] ?? name
   const pinned = alias?.[2] ?? spec
   if (!SEMVER.test(pinned))
     throw new Error(`${name} must be pinned to an exact version, got "${spec}"`)
-  return { name, registryName, pinned }
+  return { name, registryName, pinned, exception }
 }
 
 function parts(version: string): [number, number, number] | undefined {
@@ -87,21 +132,30 @@ export function newestAllowed(packument: Packument, now: Date): string {
   return newest?.version ?? latest
 }
 
-export function classify(pinned: string, latest: string, allowed: string): Status {
+export function classify(
+  { pinned, exception }: Pick<Pin, 'pinned' | 'exception'>,
+  latest: string,
+  allowed: string
+): Status {
   const pinnedParts = parts(pinned)
   const latestParts = parts(latest)
   const allowedParts = parts(allowed)
   if (!pinnedParts || !latestParts || !allowedParts)
     throw new Error(`cannot compare ${pinned} with ${latest}`)
   if (pinnedParts[0] < latestParts[0]) return { kind: 'major-behind', latest }
-  if (compare(pinnedParts, allowedParts) > 0) return { kind: 'too-new', allowed }
+  if (exception && exception.version !== pinned)
+    return { kind: 'stale-exception', version: exception.version }
+  if (compare(pinnedParts, allowedParts) > 0)
+    return exception ? { kind: 'security-fix' } : { kind: 'too-new', allowed }
   if (compare(pinnedParts, allowedParts) < 0) return { kind: 'patch-behind', allowed }
   if (pinned === latest) return { kind: 'latest' }
   return { kind: 'cooldown', latest }
 }
 
 export function isFailure(status: Status): boolean {
-  return status.kind === 'major-behind' || status.kind === 'too-new'
+  return (
+    status.kind === 'major-behind' || status.kind === 'too-new' || status.kind === 'stale-exception'
+  )
 }
 
 function describeStatus(status: Status): string {
@@ -116,6 +170,10 @@ function describeStatus(status: Status): string {
       return `**under ${COOLDOWN_DAYS} days old, use ${status.allowed}**`
     case 'major-behind':
       return `**major behind ${status.latest}**`
+    case 'security-fix':
+      return 'inside the cooldown, fixes the advisories in cooldownExceptions'
+    case 'stale-exception':
+      return `**cooldownExceptions names ${status.version}, update or remove it**`
   }
 }
 
@@ -154,7 +212,7 @@ async function main() {
       const packument = await fetchPackument(pin.registryName)
       const latest = packument['dist-tags'].latest
       const allowed = newestAllowed(packument, now)
-      return { ...pin, latest, allowed, status: classify(pin.pinned, latest, allowed) }
+      return { ...pin, latest, allowed, status: classify(pin, latest, allowed) }
     })
   )
   const table = renderTable(rows, now.toLocaleDateString('en-CA'))
