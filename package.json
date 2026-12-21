@@ -28,37 +28,52 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
-    "@daypicker/buddhist": "10.0.2",
+    "@daypicker/buddhist": "10.0.3",
     "@tanstack/react-table": "9.3.1",
-    "next": "16.5.0",
+    "next": "16.5.2",
     "react": "19.3.1",
-    "react-day-picker": "10.0.2",
+    "react-day-picker": "10.0.3",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "11.0.2",
-    "@storybook/addon-docs": "11.0.2",
-    "@storybook/addon-vitest": "11.0.2",
-    "@storybook/nextjs-vite": "11.0.2",
+    "@storybook/addon-a11y": "11.0.5",
+    "@storybook/addon-docs": "11.0.5",
+    "@storybook/addon-vitest": "11.0.5",
+    "@storybook/nextjs-vite": "11.0.5",
     "@tailwindcss/postcss": "4.3.5",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
     "babel-plugin-react-compiler": "1.0.0",
-    "oxlint": "1.96.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
-    "storybook": "11.0.2",
+    "storybook": "11.0.5",
     "tailwindcss": "4.3.5",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
+  },
+  "cooldownExceptions": {
+    "next": {
+      "version": "16.5.2",
+      "advisories": [
+        "GHSA-4f2j-f7g9-g3gf",
+        "GHSA-rq6j-fh97-5944",
+        "GHSA-88fg-wmqf-r2vf",
+        "GHSA-8887-pcm3-cj28",
+        "GHSA-7v27-pfr2-q832",
+        "GHSA-v7pf-f7p7-pj9g",
+        "GHSA-v3w4-h9c5-whmh",
+        "GHSA-ccxq-p9j9-rxm5"
+      ]
+    }
   },
   "trustedDependencies": []
 }
