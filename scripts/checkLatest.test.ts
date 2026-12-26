@@ -17,6 +17,12 @@ function packument(latest: string, published: Record<string, string>): Packument
   return { 'dist-tags': { latest }, time: { created: '2020-01-01T00:00:00Z', ...published } }
 }
 
+const DAY_OLD_MAJOR = packument('3.0.0', {
+  '1.9.9': '2026-10-01T00:00:00Z',
+  '2.4.0': '2026-11-01T00:00:00Z',
+  '3.0.0': '2026-12-09T00:00:00Z'
+})
+
 function withException(exception: unknown) {
   return () =>
     readPins({
@@ -137,9 +143,13 @@ describe('newestAllowed', () => {
     expect(newestAllowed(doc, NOW)).toBe('2.0.0')
   })
 
-  it('falls back to latest when the whole major is younger than the cooldown', () => {
-    expect(newestAllowed(packument('3.0.0', { '3.0.0': '2026-12-09T00:00:00Z' }), NOW)).toBe(
-      '3.0.0'
+  it('stays on the last major while the whole new one is younger than the cooldown', () => {
+    expect(newestAllowed(DAY_OLD_MAJOR, NOW)).toBe('2.4.0')
+  })
+
+  it('takes latest when nothing of the package has passed the cooldown', () => {
+    expect(newestAllowed(packument('1.0.0', { '1.0.0': '2026-12-09T00:00:00Z' }), NOW)).toBe(
+      '1.0.0'
     )
   })
 
@@ -152,11 +162,28 @@ describe('classify', () => {
   it.each([
     ['2.1.1', '2.1.1', '2.1.1', 'latest'],
     ['2.1.1', '2.1.2', '2.1.1', 'cooldown'],
+    ['2.4.0', '3.0.0', '2.4.0', 'cooldown'],
     ['2.1.0', '2.1.2', '2.1.1', 'patch-behind'],
     ['2.1.2', '2.1.2', '2.1.1', 'too-new'],
     ['1.9.9', '2.1.2', '2.1.1', 'major-behind']
   ])('pinned %s with latest %s and allowed %s is %s', (pinned, latest, allowed, kind) => {
     expect(classify({ pinned }, latest, allowed).kind).toBe(kind)
+  })
+
+  it.each([
+    ['2.4.0', 'cooldown', false],
+    ['1.9.9', 'major-behind', true],
+    ['3.0.0', 'too-new', true]
+  ])('on the day 3.0.0 ships, pinned %s is %s', (pinned, kind, fails) => {
+    const status = classify({ pinned }, '3.0.0', newestAllowed(DAY_OLD_MAJOR, NOW))
+    expect(status.kind).toBe(kind)
+    expect(isFailure(status)).toBe(fails)
+  })
+
+  it('allows a day-old major when its exception names the advisories it fixes', () => {
+    const exception = { version: '3.0.0', advisories: [GHSA] }
+    const allowed = newestAllowed(DAY_OLD_MAJOR, NOW)
+    expect(classify({ pinned: '3.0.0', exception }, '3.0.0', allowed).kind).toBe('security-fix')
   })
 
   it('allows a pin inside the cooldown when its exception names the advisories it fixes', () => {
