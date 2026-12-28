@@ -20,16 +20,22 @@ Code has to pass both compilers.
 
 ## Who needs the TypeScript 6 API
 
-| Tool                             | Needs the API | Why                                                                         |
-| -------------------------------- | ------------- | --------------------------------------------------------------------------- |
-| oxlint `--type-aware` (tsgolint) | no            | tsgolint embeds the TypeScript 7 checker                                    |
-| Storybook 11 server-side docgen  | yes           | 11.0 reads types through the TypeScript 6 API; 11.1.0 (2026-12-22) adds 7.1 |
-| `scripts/conventions.ts`         | yes           | parses source files with `ts.createSourceFile` to find comments and classes |
-| `next build` type check          | no            | Next 16 runs the CLI of the package named `typescript`, here `tsc6`         |
-| `tsc` for `typecheck`            | no            | either version works                                                        |
+| Tool                             | Needs the API | Why                                                                                              |
+| -------------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| oxlint `--type-aware` (tsgolint) | no            | tsgolint embeds the TypeScript 7 checker                                                         |
+| Storybook 11 server-side docgen  | no            | reads either API; it loads the package named `typescript` unless `docgenSpecifier` names another |
+| `scripts/conventions.ts`         | yes           | parses source files with `ts.createSourceFile` to find comments and classes                      |
+| `next build` type check          | no            | Next 16 runs the CLI of the package named `typescript`, here `tsc6`                              |
+| `tsc` for `typecheck`            | no            | either version works                                                                             |
 
-So TypeScript 6 cannot leave until Storybook 11.1 is in and `scripts/conventions.ts` is ported. The
-choice is between one package (TypeScript 6 only) and two (7 for `tsc`, 6 for tools).
+So `scripts/conventions.ts` is the only thing that keeps TypeScript 6 here. The choice is between one
+package (TypeScript 6 only) and two (7 for `tsc`, 6 for tools).
+
+Storybook was tried on 2026-12-28 with 11.0.7 (`@storybook/nextjs-vite`) and
+`typescript: { docgenSpecifier: '@typescript/native' }` in `.storybook/main.ts`. The controls of all
+seven `shared/ui` components had the same rows from TypeScript 7.1.2 as from TypeScript 6. With a
+package name that does not exist, the rows that come from the types were gone. The template does not
+set the option.
 
 ## Measurement
 
@@ -47,6 +53,5 @@ one line in `package.json` and one bump. Two packages win.
 
 ## When to change it
 
-When the template pins Storybook 11.1 or later and `scripts/conventions.ts` moves to a parser that
-does not need the TypeScript 6 API, drop `typescript` and rename
-`@typescript/native` back to `typescript`.
+When `scripts/conventions.ts` moves to a parser that does not need the TypeScript 6 API, drop
+`typescript` and rename `@typescript/native` back to `typescript`. Storybook does not block it.
