@@ -115,8 +115,8 @@ See [ADR 010](docs/decisions/010-supply-chain.md).
 4. `bun run test:smoke` must pass. Open `bun run dev` and `bun run storybook` and look.
 5. `bun run check:latest --write` refreshes the table below with today's date.
 
-TypeScript is installed twice on purpose: `@typescript/native` is TypeScript 7 for `tsc` and
-`next build`, and `typescript` is TypeScript 6 for tools that still need its JavaScript API. Bump
+TypeScript is installed twice on purpose: `@typescript/native` is TypeScript 7 for `tsc`, and
+`typescript` is TypeScript 6 for `next build` and the tools that still need its JavaScript API. Bump
 both. See [ADR 005](docs/decisions/005-typescript-7-and-6.md).
 
 ## Versions
